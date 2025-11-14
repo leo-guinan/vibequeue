@@ -1,0 +1,18 @@
+[Unit]
+Description=VibeQueue Promote for %i
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vq-promote -base /var/queues/%i -max 5000
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vq-promote-%i
+
+# Run as dedicated user if created
+#User=vq
+#Group=vq
+
+[Install]
+WantedBy=multi-user.target
+

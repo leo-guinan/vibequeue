@@ -1,0 +1,15 @@
+# Timer configuration for promotion
+# Usage: systemctl enable vq-promote@QUEUE_NAME.timer
+
+[Unit]
+Description=VibeQueue Promote Timer for %i
+Requires=vq-promote@%i.service
+
+[Timer]
+# Run promote every 10 seconds (offset by 5s from worker)
+OnBootSec=5s
+OnUnitActiveSec=10s
+
+[Install]
+WantedBy=timers.target
+

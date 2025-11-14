@@ -1,0 +1,21 @@
+[Unit]
+Description=VibeQueue Worker for %i
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/vq-worker -base /var/queues/%i -cmd /usr/local/bin/handle-%i -max 200 -batch 100
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vq-worker-%i
+
+# Run as dedicated user if created
+#User=vq
+#Group=vq
+
+# Resource limits
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+

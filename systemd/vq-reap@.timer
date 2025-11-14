@@ -1,0 +1,15 @@
+# Timer configuration for reaping
+# Usage: systemctl enable vq-reap@QUEUE_NAME.timer
+
+[Unit]
+Description=VibeQueue Reap Timer for %i
+Requires=vq-reap@%i.service
+
+[Timer]
+# Run reap every 60 seconds
+OnBootSec=30s
+OnUnitActiveSec=60s
+
+[Install]
+WantedBy=timers.target
+

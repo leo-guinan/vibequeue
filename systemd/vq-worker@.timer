@@ -1,0 +1,15 @@
+# Timer configuration for worker
+# Usage: systemctl enable vq-worker@QUEUE_NAME.timer
+
+[Unit]
+Description=VibeQueue Worker Timer for %i
+Requires=vq-worker@%i.service
+
+[Timer]
+# Run worker every 10 seconds
+OnBootSec=10s
+OnUnitActiveSec=10s
+
+[Install]
+WantedBy=timers.target
+

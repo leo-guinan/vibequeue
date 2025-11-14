@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  queue-worker:
+    build: .
+    image: vibequeue:latest
+    container_name: vibequeue-worker
+    environment:
+      - QUEUE_NAME=default
+      - QUEUE_BASE=/var/queues
+    volumes:
+      - queue-data:/var/queues
+      # Mount your handler script
+      - ./handlers:/usr/local/bin/handlers:ro
+    command: >
+      sh -c "
+        mkdir -p /var/queues/default/{ready,in_progress,scheduled,dead,done} &&
+        vq-worker -base /var/queues/default -cmd 'cat > /dev/null' -max 200
+      "
+    restart: unless-stopped
+
+  queue-promote:
+    build: .
+    image: vibequeue:latest
+    container_name: vibequeue-promote
+    environment:
+      - QUEUE_NAME=default
+      - QUEUE_BASE=/var/queues
+    volumes:
+      - queue-data:/var/queues
+    command: >
+      sh -c "
+        while true; do
+          vq-promote -base /var/queues/default -max 5000
+          sleep 10
+        done
+      "
+    restart: unless-stopped
+
+  queue-reap:
+    build: .
+    image: vibequeue:latest
+    container_name: vibequeue-reap
+    environment:
+      - QUEUE_NAME=default
+      - QUEUE_BASE=/var/queues
+    volumes:
+      - queue-data:/var/queues
+    command: >
+      sh -c "
+        while true; do
+          vq-reap -base /var/queues/default -max 5000
+          sleep 60
+        done
+      "
+    restart: unless-stopped
+
+volumes:
+  queue-data:
+    driver: local
+

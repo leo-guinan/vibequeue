@@ -1,0 +1,15 @@
+# Example override file for vq-worker@QUEUE_NAME.service
+# Copy this to /etc/systemd/system/vq-worker@QUEUE_NAME.service.d/override.conf
+# and customize as needed
+
+[Service]
+# Customize command arguments
+ExecStart=
+ExecStart=/usr/local/bin/vq-worker -base /var/queues/%i -cmd /usr/local/bin/handle-%i -max 500 -batch 200 -keep_done
+
+# Set environment variables
+Environment="QUEUE_LOG_LEVEL=debug"
+
+# Adjust resource limits
+LimitNOFILE=131072
+
