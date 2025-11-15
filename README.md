@@ -380,12 +380,98 @@ make build
 # Build for Linux (statically linked)
 make build-linux
 
-# Run tests
+# Run all tests (unit + integration)
+make test-all
+
+# Run unit tests only
 make test
+
+# Run integration tests only
+make test-integration
+
+# Run linter
+make lint
 
 # Clean build artifacts
 make clean
 ```
+
+### Testing
+
+The project includes comprehensive testing:
+
+**Unit Tests:**
+```bash
+make test
+```
+
+**Integration Tests:**
+```bash
+make test-integration
+# Or directly:
+./scripts/test-queue.sh
+```
+
+The integration test script validates:
+- Basic enqueue and process
+- Scheduled job promotion
+- Failed job retries
+- Dead letter queue
+- Lease expiration and reaping
+- Multiple job processing
+- Cleanup validation
+
+**All Tests:**
+```bash
+make test-all
+```
+
+### CI/CD
+
+The project uses GitHub Actions for continuous integration:
+
+- **CI Workflow**: Runs on every push and PR
+  - Linter checks
+  - Unit tests
+  - Integration tests
+  - Build validation
+  - Must pass before merge
+
+- **Release Workflow**: Runs on version tags (`v*.*.*`)
+  - Builds binaries for Linux, macOS, Windows
+  - Creates checksums
+  - Publishes GitHub release
+
+### Pre-commit Hooks
+
+Set up git hooks to run tests automatically:
+
+```bash
+./scripts/setup-githooks.sh
+```
+
+This installs:
+- **pre-commit**: Runs linter and unit tests before commit
+- **pre-push**: Runs full test suite before push (blocks if tests fail)
+
+### Release Process
+
+1. **Run all tests**
+   ```bash
+   make test-all
+   ```
+
+2. **Create release**
+   ```bash
+   ./scripts/release.sh 1.0.0
+   ```
+
+3. **Push tag** (GitHub Actions will create release automatically)
+   ```bash
+   git push origin v1.0.0
+   ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed development guidelines.
 
 ### Project Structure
 

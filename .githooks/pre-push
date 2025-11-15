@@ -1,0 +1,30 @@
+#!/bin/bash
+# Pre-push hook to run full test suite before allowing push
+
+set -e
+
+echo "Running pre-push checks..."
+
+# Run linter
+echo "Running linter..."
+go vet ./...
+if [ -n "$(gofmt -s -l .)" ]; then
+    echo "Error: Code is not formatted. Run 'go fmt ./...'"
+    exit 1
+fi
+
+# Run unit tests
+echo "Running unit tests..."
+go test ./...
+
+# Build binaries
+echo "Building binaries..."
+make build
+
+# Run integration tests
+echo "Running integration tests..."
+chmod +x scripts/test-queue.sh
+scripts/test-queue.sh
+
+echo "All pre-push checks passed!"
+

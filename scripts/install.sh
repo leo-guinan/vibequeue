@@ -78,6 +78,20 @@ sudo install -m 644 systemd/vq-reap@.timer /etc/systemd/system/
 sudo install -m 644 systemd/vq-worker@.service.d/override.conf.example /etc/systemd/system/vq-worker@.service.d/override.conf.example
 sudo systemctl daemon-reload
 
+# Run post-installation tests
+echo ""
+echo "Running post-installation tests..."
+if [ -f scripts/test-queue.sh ]; then
+    chmod +x scripts/test-queue.sh
+    if BIN_DIR="$INSTALL_PREFIX/bin" scripts/test-queue.sh; then
+        echo "Post-installation tests passed!"
+    else
+        echo "Warning: Post-installation tests failed. Installation completed but please verify manually."
+    fi
+else
+    echo "Warning: test-queue.sh not found, skipping tests"
+fi
+
 echo ""
 echo "Installation complete!"
 echo ""

@@ -1,0 +1,100 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+jobs:
+  release:
+    name: Create Release
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.22'
+    
+    - name: Get version from tag
+      id: version
+      run: |
+        VERSION=${GITHUB_REF#refs/tags/v}
+        echo "version=$VERSION" >> $GITHUB_OUTPUT
+        echo "tag=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+    
+    - name: Build Linux binaries
+      run: make build-linux
+    
+    - name: Build macOS binaries
+      run: |
+        mkdir -p bin/darwin
+        GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w -X main.Version=${{ steps.version.outputs.version }}" -o bin/darwin/vq-enqueue ./cmd/vq-enqueue
+        GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w -X main.Version=${{ steps.version.outputs.version }}" -o bin/darwin/vq-worker ./cmd/vq-worker
+        GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w -X main.Version=${{ steps.version.outputs.version }}" -o bin/darwin/vq-promote ./cmd/vq-promote
+        GOOS=darwin GOARCH=amd64 go build -ldflags="-s -w -X main.Version=${{ steps.version.outputs.version }}" -o bin/darwin/vq-reap ./cmd/vq-reap
+    
+    - name: Build Windows binaries
+      run: |
+        mkdir -p bin/windows
+        GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -X main.Version=${{ steps.version.outputs.version }}" -o bin/windows/vq-enqueue.exe ./cmd/vq-enqueue
+        GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -X main.Version=${{ steps.version.outputs.version }}" -o bin/windows/vq-worker.exe ./cmd/vq-worker
+        GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -X main.Version=${{ steps.version.outputs.version }}" -o bin/windows/vq-promote.exe ./cmd/vq-promote
+        GOOS=windows GOARCH=amd64 go build -ldflags="-s -w -X main.Version=${{ steps.version.outputs.version }}" -o bin/windows/vq-reap.exe ./cmd/vq-reap
+    
+    - name: Create checksums
+      run: |
+        cd bin/linux && sha256sum * > checksums.txt
+        cd ../darwin && sha256sum * > checksums.txt
+        cd ../windows && sha256sum * > checksums.txt || certutil -hashfile *.exe SHA256 > checksums.txt
+    
+    - name: Create release archive
+      run: |
+        mkdir -p release
+        cd bin/linux && tar czf ../../release/vibequeue-linux-amd64-${{ steps.version.outputs.version }}.tar.gz *
+        cd ../darwin && tar czf ../../release/vibequeue-darwin-amd64-${{ steps.version.outputs.version }}.tar.gz *
+        cd ../windows && zip -r ../../release/vibequeue-windows-amd64-${{ steps.version.outputs.version }}.zip *
+    
+    - name: Create GitHub Release
+      uses: softprops/action-gh-release@v1
+      with:
+        files: |
+          release/*.tar.gz
+          release/*.zip
+          bin/linux/checksums.txt
+          bin/darwin/checksums.txt
+          bin/windows/checksums.txt
+        body: |
+          ## VibeQueue ${{ steps.version.outputs.version }}
+          
+          ### Installation
+          
+          **Linux:**
+          ```bash
+          tar xzf vibequeue-linux-amd64-${{ steps.version.outputs.version }}.tar.gz
+          sudo install vq-* /usr/local/bin/
+          ```
+          
+          **macOS:**
+          ```bash
+          tar xzf vibequeue-darwin-amd64-${{ steps.version.outputs.version }}.tar.gz
+          sudo install vq-* /usr/local/bin/
+          ```
+          
+          **Windows:**
+          ```powershell
+          Expand-Archive vibequeue-windows-amd64-${{ steps.version.outputs.version }}.zip
+          ```
+          
+          ### Checksums
+          
+          See checksums.txt files for verification.
+        draft: false
+        prerelease: ${{ contains(steps.version.outputs.version, '-') }}
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

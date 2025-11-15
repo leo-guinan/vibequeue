@@ -1,4 +1,4 @@
-.PHONY: build install clean test docker-build
+.PHONY: build install clean test test-integration test-all lint docker-build
 
 # Build configuration
 BINARY_DIR := bin
@@ -69,6 +69,10 @@ setup-user:
 install-all: install-systemd setup-user
 	@echo "Installation complete!"
 	@echo ""
+	@echo "Running post-installation tests..."
+	@chmod +x scripts/test-queue.sh
+	@BIN_DIR=$(INSTALL_PREFIX)/bin scripts/test-queue.sh || (echo "Tests failed but installation completed. Check your setup."; exit 1)
+	@echo ""
 	@echo "Next steps:"
 	@echo "  1. Create a queue: make setup-queue QUEUE_NAME=my-queue"
 	@echo "  2. Create a handler script at /usr/local/bin/handle-my-queue"
@@ -81,9 +85,29 @@ install-all: install-systemd setup-user
 	@echo "     sudo systemctl start vq-promote@my-queue.timer"
 	@echo "     sudo systemctl start vq-reap@my-queue.timer"
 
-# Run tests
+# Run unit tests
 test:
+	@echo "Running unit tests..."
 	@go test -v ./...
+
+# Run integration tests (requires built binaries)
+test-integration: build
+	@echo "Running integration tests..."
+	@chmod +x scripts/test-queue.sh
+	@scripts/test-queue.sh
+
+# Run all tests
+test-all: test test-integration
+
+# Lint and format check
+lint:
+	@echo "Running linter..."
+	@go vet ./...
+	@go fmt ./...
+	@if [ -n "$$(gofmt -s -l .)" ]; then \
+		echo "Code is not formatted. Run 'go fmt ./...'"; \
+		exit 1; \
+	fi
 
 # Clean build artifacts
 clean:
